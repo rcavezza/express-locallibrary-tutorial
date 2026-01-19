@@ -101,6 +101,14 @@ test("BookInstance Routes", async (t) => {
         await request(app).get(`/catalog/bookinstance/${fakeId}`).expect(404);
       }
     );
+
+    await t.test(
+      "should return 500 for invalid ObjectId format",
+      async () => {
+        const invalidId = "invalid-id";
+        await request(app).get(`/catalog/bookinstance/${invalidId}`).expect(500);
+      }
+    );
   });
 
   // BookInstance Delete Routes Suite
@@ -176,6 +184,7 @@ test("BookInstance Routes", async (t) => {
         );
       }
     );
+
   });
 
   // BookInstance Create Routes Suite
@@ -380,6 +389,16 @@ test("BookInstance Routes", async (t) => {
           res.text.includes("Imprint must be specified"),
           `Expected "Imprint must be specified", got: ${res.text}`
         );
+      }
+    );
+
+    await t.test(
+      "should return 404 for update GET on non-existent bookinstance",
+      async () => {
+        const fakeId = "64f1e0aa6a429f0f8d0d0d0d";
+        await request(app)
+          .get(`/catalog/bookinstance/${fakeId}/update`)
+          .expect(404);
       }
     );
   });

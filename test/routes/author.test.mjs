@@ -78,6 +78,11 @@ test("Author Routes", async (t) => {
       const fakeId = "64f1e0aa6a429f0f8d0d0d0d"; // valid ObjectId, doesn't exist
       await request(app).get(`/catalog/author/${fakeId}`).expect(404);
     });
+
+    await t.test("should return 500 for invalid ObjectId format", async () => {
+      const invalidId = "invalid-id";
+      await request(app).get(`/catalog/author/${invalidId}`).expect(500);
+    });
   });
 
   // Author Delete Routes Suite
@@ -168,6 +173,22 @@ test("Author Routes", async (t) => {
         `Expected "Bound to Author", got: ${res.text}`
       );
     });
+
+    await t.test(
+      "should redirect to author list when deleting non-existent author",
+      async () => {
+        const fakeId = "64f1e0aa6a429f0f8d0d0d0d";
+        const res = await request(app)
+          .get(`/catalog/author/${fakeId}/delete`)
+          .expect(302);
+
+        assert.strictEqual(
+          res.headers.location,
+          "/catalog/authors",
+          `Expected redirect to /catalog/authors, got: ${res.headers.location}`
+        );
+      }
+    );
   });
 
   // Author Create Routes Suite
@@ -243,6 +264,54 @@ test("Author Routes", async (t) => {
         assert.ok(
           res.text.includes("Family name must be specified"),
           `Expected "Family name must be specified", got: ${res.text}`
+        );
+      }
+    );
+
+    await t.test(
+      "should re-render the form with errors for non-alphanumeric first name",
+      async () => {
+        const res = await request(app)
+          .post("/catalog/author/create")
+          .type("form")
+          .send({
+            first_name: "John@123",
+            family_name: "Doe",
+            date_of_birth: "1970-01-01",
+          })
+          .expect(200);
+
+        assert.ok(
+          res.text.includes("Create Author"),
+          `Expected "Create Author", got: ${res.text}`
+        );
+        assert.ok(
+          res.text.includes("non-alphanumeric"),
+          `Expected non-alphanumeric error message, got: ${res.text}`
+        );
+      }
+    );
+
+    await t.test(
+      "should re-render the form with errors for non-alphanumeric family name",
+      async () => {
+        const res = await request(app)
+          .post("/catalog/author/create")
+          .type("form")
+          .send({
+            first_name: "John",
+            family_name: "Doe@123",
+            date_of_birth: "1970-01-01",
+          })
+          .expect(200);
+
+        assert.ok(
+          res.text.includes("Create Author"),
+          `Expected "Create Author", got: ${res.text}`
+        );
+        assert.ok(
+          res.text.includes("non-alphanumeric"),
+          `Expected non-alphanumeric error message, got: ${res.text}`
         );
       }
     );
@@ -342,6 +411,14 @@ test("Author Routes", async (t) => {
           res.text.includes("Family name must be specified"),
           `Expected "Family name must be specified", got: ${res.text}`
         );
+      }
+    );
+
+    await t.test(
+      "should return 404 for update GET on non-existent author",
+      async () => {
+        const fakeId = "64f1e0aa6a429f0f8d0d0d0d";
+        await request(app).get(`/catalog/author/${fakeId}/update`).expect(404);
       }
     );
   });

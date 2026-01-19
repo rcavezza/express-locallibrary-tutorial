@@ -90,6 +90,11 @@ test("Book Routes", async (t) => {
       const fakeId = "64f1e0aa6a429f0f8d0d0d0d"; // valid but not in DB
       await request(app).get(`/catalog/book/${fakeId}`).expect(404);
     });
+
+    await t.test("should return 500 for invalid ObjectId format", async () => {
+      const invalidId = "invalid-id";
+      await request(app).get(`/catalog/book/${invalidId}`).expect(500);
+    });
   });
 
   // Book Delete Routes Suite
@@ -188,6 +193,7 @@ test("Book Routes", async (t) => {
         );
       }
     );
+
   });
 
   // Book Create Routes Suite
@@ -396,6 +402,14 @@ test("Book Routes", async (t) => {
           res.text.includes("ISBN must not be empty"),
           `Expected "ISBN must not be empty", got: ${res.text}`
         );
+      }
+    );
+
+    await t.test(
+      "should return 404 for update GET on non-existent book",
+      async () => {
+        const fakeId = "64f1e0aa6a429f0f8d0d0d0d";
+        await request(app).get(`/catalog/book/${fakeId}/update`).expect(404);
       }
     );
   });

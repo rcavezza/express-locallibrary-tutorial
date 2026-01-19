@@ -66,6 +66,11 @@ test("Genre Routes", async (t) => {
       const fakeId = "64f1e0aa6a429f0f8d0d0d0d"; // valid ObjectId format but not in DB
       await request(app).get(`/catalog/genre/${fakeId}`).expect(404);
     });
+
+    await t.test("should return 500 for invalid ObjectId format", async () => {
+      const invalidId = "invalid-id";
+      await request(app).get(`/catalog/genre/${invalidId}`).expect(500);
+    });
   });
 
   // Genre Delete Routes Suite
@@ -155,6 +160,7 @@ test("Genre Routes", async (t) => {
         `Expected "Book With Genre", got: ${res.text}`
       );
     });
+
   });
 
   // Genre Create Routes Suite
@@ -216,6 +222,32 @@ test("Genre Routes", async (t) => {
         assert.ok(
           res.text.includes("Genre name must contain"),
           `Expected validation error message, got: ${res.text}`
+        );
+      }
+    );
+
+    await t.test(
+      "should redirect to existing genre if duplicate name is submitted",
+      async () => {
+        const existingGenre = await Genre.create({ name: "Duplicate Test" });
+
+        const res = await request(app)
+          .post("/catalog/genre/create")
+          .type("form")
+          .send({ name: "Duplicate Test" })
+          .expect(302);
+
+        assert.strictEqual(
+          res.headers.location,
+          `/catalog/genre/${existingGenre._id}`,
+          `Expected redirect to existing genre, got: ${res.headers.location}`
+        );
+
+        const genreCount = await Genre.countDocuments({ name: "Duplicate Test" });
+        assert.strictEqual(
+          genreCount,
+          1,
+          `Expected only 1 genre with name "Duplicate Test", got: ${genreCount}`
         );
       }
     );
@@ -292,6 +324,14 @@ test("Genre Routes", async (t) => {
           res.text.includes("Genre name must contain at least 3 characters"),
           `Expected validation error, got: ${res.text}`
         );
+      }
+    );
+
+    await t.test(
+      "should return 404 for update GET on non-existent genre",
+      async () => {
+        const fakeId = "64f1e0aa6a429f0f8d0d0d0d";
+        await request(app).get(`/catalog/genre/${fakeId}/update`).expect(404);
       }
     );
   });
